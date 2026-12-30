@@ -35,6 +35,16 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        User::updateOrCreate(
+            ['email' => 'customer@zizauap.com'],
+            [
+                'name'     => 'Customer Uji',
+                'phone'    => '081200000003',
+                'password' => Hash::make('password123'),
+                'role'     => 'customer',
+            ]
+        );
+
         // 2. Kategori (kolom slug wajib & unik, sebelumnya tidak diisi -> seeding error)
         $categories = [];
         foreach (['Bread', 'Cake', 'Pastry', 'Cookies'] as $name) {

@@ -93,3 +93,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 });
 
 require __DIR__.'/auth.php';
+
+// Alat uji lupa password (tidak pernah terdaftar di luar APP_ENV=local)
+if (app()->environment('local')) {
+    Route::middleware('guest')->prefix('dev')->name('dev.')->group(function () {
+        Route::get('reset-link', [\App\Http\Controllers\Dev\ResetLinkController::class, 'create'])->name('reset-link');
+        Route::post('reset-link', [\App\Http\Controllers\Dev\ResetLinkController::class, 'store'])->name('reset-link.store');
+    });
+}
