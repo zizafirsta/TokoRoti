@@ -80,6 +80,12 @@
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="paid">
+                        <label for="amount_received" class="block text-sm font-semibold text-gray-700">Nominal Diterima (Rp)</label>
+                        <input type="number" id="amount_received" name="amount_received" required step="1"
+                               min="{{ (int) $order->total }}"
+                               max="{{ (int) $order->total + \App\Http\Controllers\Admin\OrderController::MAX_OVERPAY }}"
+                               value="{{ old('amount_received') }}"
+                               class="border-gray-300 rounded-md shadow-sm mt-1 mb-2 block">
                         <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-green-700">
                             &#10003; Konfirmasi Pembayaran Diterima
                         </button>
@@ -90,7 +96,7 @@
             <!-- Form Ubah Status Transaksi (harus berurutan; pembatalan wajib beralasan) -->
             @if($order->nextStatus() || $order->canBeCancelled())
                 <form action="{{ route('admin.orders.update', $order->id) }}" method="POST"
-                      x-data="{ status: '{{ old('status', $order->nextStatus() ?? $order->status) }}' }"
+                      x-data="{ status: '{{ old('status', $order->status === 'pending' ? 'pending' : ($order->nextStatus() ?? $order->status)) }}' }"
                       class="bg-gray-50 p-4 rounded-md space-y-3">
                     @csrf
                     @method('PUT')
@@ -99,6 +105,7 @@
                             <label class="block font-bold text-gray-700">Ubah Status Pesanan:</label>
                             <select name="status" x-model="status" class="border-gray-300 rounded-md shadow-sm mt-1">
                                 @foreach(\App\Models\Order::STATUS_LABELS as $value => $label)
+                                    @continue($order->status === 'pending' && $value === 'paid')
                                     <option value="{{ $value }}">{{ $label }}{{ $order->status === $value ? ' (saat ini)' : '' }}</option>
                                 @endforeach
                             </select>
@@ -133,7 +140,7 @@
                                 {{ \Illuminate\Support\Carbon::parse($log->created_at)->format('d/m/Y H:i') }}
                                 &mdash; {{ \App\Models\Order::STATUS_LABELS[$log->status] ?? $log->status }}
                                 @if($log->reason)
-                                    <span class="text-gray-500">(alasan: {{ $log->reason }})</span>
+                                    <span class="text-gray-500">({{ $log->status === 'cancelled' ? 'alasan: ' : '' }}{{ $log->reason }})</span>
                                 @endif
                             </li>
                         @endforeach

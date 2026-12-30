@@ -33,7 +33,7 @@ class UpdateOrderStatusTest extends TestCase
     private function fakeOrder(string $status = 'pending'): \Mockery\LegacyMockInterface
     {
         $order = Mockery::mock(Order::class)->makePartial();
-        $order->forceFill(['status' => $status, 'fulfillment_type' => 'pickup']);
+        $order->forceFill(['status' => $status, 'fulfillment_type' => 'pickup', 'total' => 25000]);
 
         return $order;
     }
@@ -46,10 +46,10 @@ class UpdateOrderStatusTest extends TestCase
         $this->actingAs($admin);
         $order = $this->fakeOrder('pending');
         $order->shouldReceive('canTransitionTo')->with('paid')->andReturn(true);          // STUB
-        $order->shouldReceive('changeStatus')->once()->with('paid', $admin->id, null)->andReturn(true); // MOCK
+        $order->shouldReceive('changeStatus')->once()->with('paid', $admin->id, 'Nominal diterima: Rp 25.000')->andReturn(true); // MOCK
 
         // Act
-        $response = app(OrderController::class)->update($this->req(['status' => 'paid']), $order);
+        $response = app(OrderController::class)->update($this->req(['status' => 'paid', 'amount_received' => 25000]), $order);
 
         // Assert
         $this->assertSame('Status transaksi berhasil diperbarui!', $response->getSession()->get('success'));

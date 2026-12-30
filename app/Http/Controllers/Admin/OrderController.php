@@ -9,6 +9,9 @@ use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
+    /** Batas kelebihan bayar yang masih diterima (dikembalikan sebagai kembalian). */
+    public const MAX_OVERPAY = 100000;
+
     // Tampilkan seluruh transaksi pelanggan
     public function index()
     {
@@ -53,6 +56,23 @@ class OrderController extends Controller
         }
 
         $reason = $request->status === 'cancelled' ? $request->cancel_reason : null;
+
+        // Konfirmasi pembayaran: admin wajib mengisi nominal yang benar-benar diterima
+        if ($request->status === 'paid') {
+            $min = (int) $order->total;
+            $max = $min + self::MAX_OVERPAY;
+
+            $request->validate([
+                'amount_received' => ['required', 'integer', "min:$min", "max:$max"],
+            ], [
+                'amount_received.required' => 'Nominal diterima wajib diisi.',
+                'amount_received.integer'  => 'Nominal diterima harus berupa bilangan bulat.',
+                'amount_received.min'      => 'Nominal diterima kurang dari total pesanan.',
+                'amount_received.max'      => 'Nominal diterima melebihi batas (total + Rp 100.000).',
+            ]);
+
+            $reason = 'Nominal diterima: Rp ' . number_format((int) $request->amount_received, 0, ',', '.');
+        }
 
         // RQ-024: changeStatus() mencatat setiap perubahan ke order_status_logs
         $order->changeStatus($request->status, auth()->id(), $reason);

@@ -14,7 +14,30 @@ class UpdateOrderStatusRequirementTest extends TestCase
 
     private function setStatus($admin, Order $order, string $status, array $extra = [])
     {
+        if ($status === 'paid') {
+            $extra += ['amount_received' => (int) $order->total];
+        }
+
         return $this->actingAs($admin)->put("/admin/orders/{$order->id}", ['status' => $status] + $extra);
+    }
+
+    /** BVA nominal diterima: total s.d. total + 100.000. */
+    public function test_nominal_diterima_boundaries(): void
+    {
+        $admin = $this->makeAdmin();
+        $customer = $this->makeCustomer();
+
+        foreach ([30000, 30001, 80000, 129999, 130000] as $amount) {
+            $order = $this->makeOrder($customer, 'pending');
+            $this->setStatus($admin, $order, 'paid', ['amount_received' => $amount])->assertSessionHas('success');
+            $this->assertSame('paid', $order->fresh()->status);
+        }
+
+        foreach ([29999, 130001, '', '30000.5', 'abc'] as $amount) {
+            $order = $this->makeOrder($customer, 'pending');
+            $this->setStatus($admin, $order, 'paid', ['amount_received' => $amount])->assertSessionHasErrors('amount_received');
+            $this->assertSame('pending', $order->fresh()->status);
+        }
     }
 
     /** RQ-021: alur pickup. */
